@@ -73,6 +73,7 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        "https://meetmind-ai-frontend-eight.vercel.app",
     ],
     # Vite may choose another local port when 5173 is occupied.
     allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
