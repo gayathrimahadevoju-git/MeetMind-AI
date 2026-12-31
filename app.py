@@ -27,15 +27,204 @@ import requests
 import streamlit as st
 from dotenv import load_dotenv
 
+from auth import signup, login, logout
+from database import get_supabase_client
+
 load_dotenv()
 API_KEY = os.getenv("SARVAM_API_KEY", "").strip()
 CHAT_URL = "https://api.sarvam.ai/v2/chat/completions"
 STT_MODEL = "saaras:v4"
 CHAT_MODEL = "sarvam-105b-conversations"
 
-st.set_page_config(page_title="MeetMind AI | Meeting Assistant", page_icon="🎙️", layout="wide")
-st.title("🎙️ MeetMind AI")
-st.caption("Live Tenglish transcription • Meeting recordings • Speaker intelligence • AI notes")
+st.set_page_config(
+    page_title="MeetMind AI | Meeting Assistant",
+    page_icon="🎙️",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+# Premium dark navy + electric purple visual system.
+st.markdown("""
+<style>
+:root {
+  --mm-bg: #080b18;
+  --mm-panel: #11172a;
+  --mm-panel-2: #171e35;
+  --mm-border: rgba(148, 163, 184, .16);
+  --mm-text: #f4f5ff;
+  --mm-muted: #9aa5c2;
+  --mm-purple: #8b5cf6;
+  --mm-cyan: #22d3ee;
+}
+.stApp {
+  background:
+    radial-gradient(ellipse at 75% -10%, rgba(91, 33, 182, .22), transparent 38%),
+    radial-gradient(ellipse at 0% 35%, rgba(34, 211, 238, .07), transparent 32%),
+    var(--mm-bg);
+  color: var(--mm-text);
+}
+[data-testid="stHeader"] { background: rgba(8, 11, 24, .82); }
+[data-testid="stSidebar"] {
+  background: linear-gradient(180deg, #0d1224 0%, #090d1b 100%);
+  border-right: 1px solid var(--mm-border);
+}
+[data-testid="stSidebar"] > div { padding-top: 1.4rem; }
+.block-container { max-width: 1440px; padding-top: 2rem; padding-bottom: 3rem; }
+h1, h2, h3 { color: var(--mm-text) !important; letter-spacing: -.035em; }
+p, label, [data-testid="stMarkdownContainer"] { color: inherit; }
+small, [data-testid="stCaptionContainer"] { color: var(--mm-muted) !important; }
+[data-testid="stVerticalBlockBorderWrapper"] {
+  background: linear-gradient(145deg, rgba(20, 27, 49, .94), rgba(13, 18, 34, .96));
+  border: 1px solid var(--mm-border);
+  border-radius: 18px;
+  box-shadow: 0 14px 40px rgba(0,0,0,.18);
+}
+[data-testid="stMetric"] {
+  background: rgba(23, 30, 53, .72);
+  border: 1px solid var(--mm-border);
+  padding: 16px 18px;
+  border-radius: 15px;
+}
+[data-testid="stMetricValue"] { color: #fff !important; }
+.stButton > button, .stFormSubmitButton > button, .stDownloadButton > button {
+  border: 1px solid rgba(167, 139, 250, .38);
+  border-radius: 11px;
+  color: #fff;
+  background: linear-gradient(110deg, #6d28d9, #8b5cf6);
+  font-weight: 650;
+  min-height: 2.7rem;
+  transition: transform .15s ease, filter .15s ease;
+}
+.stButton > button:hover, .stFormSubmitButton > button:hover,
+.stDownloadButton > button:hover { filter: brightness(1.13); transform: translateY(-1px); }
+button[kind="secondary"] {
+  background: rgba(30, 41, 69, .8) !important;
+  border: 1px solid var(--mm-border) !important;
+}
+input, textarea, [data-baseweb="select"] > div {
+  background: #10172b !important;
+  border-color: rgba(148, 163, 184, .22) !important;
+  border-radius: 10px !important;
+  color: #f4f5ff !important;
+}
+[data-testid="stTabs"] button {
+  color: var(--mm-muted);
+  font-weight: 600;
+}
+[data-testid="stTabs"] button[aria-selected="true"] {
+  color: #c4b5fd !important;
+  border-bottom-color: var(--mm-purple) !important;
+}
+[data-testid="stAlert"] { border-radius: 13px; }
+hr { border-color: var(--mm-border); }
+.mm-brand {
+  display:flex; align-items:center; gap:14px; margin: 0 0 1.6rem 0;
+}
+.mm-logo {
+  width:52px; height:52px; display:flex; align-items:center; justify-content:center;
+  border-radius:16px; font-size:27px;
+  background:linear-gradient(145deg, rgba(139,92,246,.30), rgba(34,211,238,.13));
+  border:1px solid rgba(167,139,250,.32);
+  box-shadow:0 8px 30px rgba(109,40,217,.22);
+}
+.mm-brand h1 { margin:0; font-size:2rem; font-weight:800; }
+.mm-brand p { margin:3px 0 0; color:var(--mm-muted); font-size:.9rem; }
+.mm-eyebrow {
+  color:#c4b5fd; text-transform:uppercase; letter-spacing:.16em;
+  font-size:.72rem; font-weight:750;
+}
+.mm-hero {
+  padding: 26px 30px; border-radius:22px; margin: 0 0 1.6rem;
+  background:linear-gradient(115deg, rgba(109,40,217,.24), rgba(17,24,49,.88) 55%, rgba(8,145,178,.13));
+  border:1px solid rgba(167,139,250,.22);
+}
+.mm-hero h2 { margin:.35rem 0 .4rem; font-size:1.75rem; }
+.mm-hero p { color:var(--mm-muted); margin:0; }
+.mm-pill {
+  display:inline-block; padding:5px 10px; border-radius:999px;
+  color:#c4b5fd; background:rgba(139,92,246,.13);
+  border:1px solid rgba(167,139,250,.24); font-size:.75rem; font-weight:650;
+}
+</style>
+""", unsafe_allow_html=True)
+
+def render_brand():
+    st.markdown(
+        '<div class="mm-brand"><div class="mm-logo">🎙️</div>'
+        '<div><h1>MeetMind AI</h1>'
+        '<p>Understand every conversation. Capture every commitment.</p></div></div>',
+        unsafe_allow_html=True,
+    )
+
+render_brand()
+
+
+# -------------------- ACCOUNT AUTHENTICATION --------------------
+if "user" not in st.session_state or not st.session_state.get("access_token"):
+    st.markdown(
+        '<div class="mm-hero"><div class="mm-eyebrow">MEETMIND AI · WORKSPACE</div>'
+        '<h2>Your meetings, organized intelligently.</h2>'
+        '<p>Live Tenglish transcription, speaker intelligence and clear action items.</p></div>',
+        unsafe_allow_html=True,
+    )
+    login_tab, signup_tab = st.tabs(["Login", "Create account"])
+
+    with login_tab:
+        with st.form("meetmind_login_form"):
+            email = st.text_input("Email address", key="login_email")
+            password = st.text_input("Password", type="password", key="login_password")
+            login_submitted = st.form_submit_button("Login", type="primary")
+        if login_submitted:
+            if not email.strip() or not password:
+                st.error("Enter both your email and password.")
+            else:
+                ok, message = login(email.strip(), password)
+                if ok:
+                    st.success(message)
+                    st.rerun()
+                else:
+                    st.error(message)
+
+    with signup_tab:
+        with st.form("meetmind_signup_form"):
+            new_email = st.text_input("Email address", key="signup_email")
+            new_password = st.text_input("Password (at least 6 characters)", type="password", key="signup_password")
+            confirm_password = st.text_input("Confirm password", type="password", key="signup_confirm_password")
+            signup_submitted = st.form_submit_button("Create account", type="primary")
+        if signup_submitted:
+            if not new_email.strip() or not new_password:
+                st.error("Enter an email address and password.")
+            elif len(new_password) < 6:
+                st.error("Use a password with at least 6 characters.")
+            elif new_password != confirm_password:
+                st.error("The passwords do not match.")
+            else:
+                ok, message = signup(new_email.strip(), new_password)
+                if ok:
+                    st.success(message)
+                    if st.session_state.get("user"):
+                        st.rerun()
+                else:
+                    st.error(message)
+
+    st.info("If email confirmation is enabled in Supabase, confirm your email before logging in.")
+    st.stop()
+
+# Restore the authenticated database role on every Streamlit rerun.
+try:
+    get_supabase_client().postgrest.auth(st.session_state["access_token"])
+except Exception as exc:
+    st.error(f"Could not restore your secure database session: {exc}")
+    logout()
+    st.stop()
+
+with st.sidebar:
+    st.caption(f"Signed in as: {st.session_state['user'].email}")
+    if st.button("Log out", key="meetmind_logout"):
+        logout()
+        st.rerun()
+
+# ---------------------------------------------------------------
 
 if not API_KEY:
     st.error("SARVAM_API_KEY not found. Keep your existing .env file beside this Python file.")
@@ -216,7 +405,7 @@ SPEAKER-ATTRIBUTED ROMAN TENGlish:
         raise RuntimeError("Sarvam returned no summary text.")
     st.session_state.meeting_summary = content.strip()
 
-st.header("1. Live meeting")
+st.header("01  ·  Live meeting")
 st.caption("Start your microphone. If connection takes time, wait a few seconds. MeetMind will transcribe and record once the WebRTC connection is established.")
 ctx = webrtc_streamer(
     key="meetmind-live-unified-v09",
@@ -354,7 +543,7 @@ if st.session_state.live_recording_wav:
             st.error(f"Post-meeting analysis failed: {exc}")
 
 st.divider()
-st.header("2. Upload a previous recording")
+st.header("02  ·  Upload a recording")
 st.caption("Upload an existing meeting recording and run the same post-meeting analysis.")
 uploaded = st.file_uploader(
     "Choose an audio recording",
@@ -373,7 +562,7 @@ if uploaded:
 
 st.divider()
 if st.session_state.meeting_processed:
-    st.header("3. Meeting results")
+    st.header("03  ·  Meeting insights")
     st.caption(f"Source: {st.session_state.meeting_filename} • {st.session_state.meeting_kind}")
 
     tab1, tab2, tab3, tab4 = st.tabs(["Roman Tenglish", "English translation", "Speakers", "AI meeting notes"])
