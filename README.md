@@ -1,55 +1,329 @@
-# MeetMind AI — Tenglish Intelligence Lab (Prototype 0.1)
+# MeetMind AI 🎙️
 
-This is the first technical experiment for a Telugu + English meeting assistant.
+### AI-Powered Meeting Assistant for Telugu-English Conversations
 
-## What it does
-- Accepts a short audio upload.
-- Sends it to Sarvam Saaras v4 speech-to-text.
-- Lets you choose one output mode:
-  - `codemix`: Indic script with English words retained in English.
-  - `translit`: Romanized / Tenglish-style output.
-  - `translate`: English translation.
-  - `transcribe`: Native-script transcription.
-- Displays and downloads the returned transcript.
+MeetMind AI is an AI-powered meeting assistant designed to help users capture, transcribe, understand, and organize meetings conducted in Telugu, English, and Telugu-English mixed conversations (Tenglish).
 
-## Important limitation
-This first prototype uses Sarvam's REST speech-to-text endpoint, which accepts audio clips up to 30 seconds per request. It is an experiment to measure Telugu-English code-switching quality. It is **not** the live meeting app yet.
+It converts meeting audio into readable Roman-script Tenglish and English transcripts, generates meeting summaries, identifies decisions and action items, and allows users to revisit their meeting recordings and insights.
 
-## Setup on Windows
+> **Project status:** Full-stack prototype. This repository contains the source code. No public live demo is provided.
 
-1. Install Python 3.12.
-2. Extract this ZIP.
-3. Open PowerShell in the extracted `meetmind_ai_prototype` folder.
-4. Create and activate a virtual environment:
+---
 
-   ```powershell
-   py -3.12 -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   ```
+## ✨ Features
 
-5. Install dependencies:
+### 🎤 Meeting Recording
+- Record live meetings through the application.
+- Upload previously recorded audio.
+- Store meeting recordings securely.
+- Reopen saved meetings and play their recordings.
 
-   ```powershell
-   pip install -r requirements.txt
-   ```
+### 📝 AI Transcription
+- Generate Telugu-English mixed speech transcripts in Roman script (Tenglish).
+- Generate English translations of meeting conversations.
+- Process uploaded meeting recordings using Sarvam AI.
+- Support speaker-aware transcription.
 
-6. Copy `.env.example` to `.env` and add your Sarvam API key.
-7. Start the app:
+### 🧠 AI Meeting Insights
+- Generate concise meeting summaries.
+- Extract important decisions.
+- Identify action items and tasks.
+- Organize meeting information for easier review.
 
-   ```powershell
-   streamlit run app.py
-   ```
+### 📊 Meeting Management
+- View meeting history from the dashboard.
+- Open individual meeting details.
+- Track meeting duration and dashboard statistics.
+- Search transcripts in both Tenglish and English.
+- Navigate between matching transcript results.
+- Rename speakers.
+- Mark meetings as favourites.
+- Export meeting information as PDF.
+- Delete meetings.
 
-8. Open the local URL shown in the terminal, upload a short clip, and test one output mode at a time.
+### 🔐 Authentication and Data Protection
+- Supabase authentication.
+- User-specific meeting access.
+- Row Level Security (RLS) for database access.
+- Private Supabase Storage bucket for meeting recordings.
+- Authenticated backend API requests.
 
-## API cost note
-Sarvam currently lists Saaras v4 speech-to-text at ₹0.49 per minute on its pay-as-you-go plan, billed by the second. Each separate mode selection makes a separate transcription request and may be billed separately. Check current pricing before testing.
+---
 
-## Next milestone
-Collect 10–20 consented Telugu-English clips, compare all output modes, and score:
-- Telugu word accuracy
-- English technical-term accuracy
-- Romanized Tenglish readability
-- Meaning preservation
+## 🏗️ Technology Stack
 
-Only after this evaluation should we build the real-time WebSocket audio pipeline, meeting summaries, speaker labels and action-item extraction.
+| Component | Technology |
+|---|---|
+| Frontend | React, TypeScript |
+| Styling | Tailwind CSS |
+| Icons | Lucide React |
+| Build Tool | Vite |
+| Backend | Python, FastAPI |
+| Database | Supabase PostgreSQL |
+| Authentication | Supabase Auth |
+| File Storage | Supabase Storage |
+| Speech-to-Text | Sarvam AI |
+| Translation | Sarvam AI |
+| AI Meeting Insights | Sarvam AI |
+| API Communication | REST API |
+
+---
+
+## 🏛️ Architecture
+
+```text
+                 ┌──────────────────────┐
+                 │       User           │
+                 └──────────┬───────────┘
+                            │
+                            ▼
+                 ┌──────────────────────┐
+                 │   React Frontend     │
+                 │   TypeScript + Vite  │
+                 └──────────┬───────────┘
+                            │
+                 ┌──────────┴───────────┐
+                 │                      │
+                 ▼                      ▼
+       ┌─────────────────┐    ┌─────────────────┐
+       │  Supabase Auth  │    │   FastAPI       │
+       │                 │    │   Backend       │
+       └─────────────────┘    └────────┬────────┘
+                                       │
+                          ┌────────────┴────────────┐
+                          │                         │
+                          ▼                         ▼
+                 ┌─────────────────┐      ┌─────────────────┐
+                 │ Supabase        │      │ Sarvam AI       │
+                 │ Database &      │      │ Transcription,  │
+                 │ Storage         │      │ Translation &   │
+                 │                 │      │ Insights        │
+                 └─────────────────┘      └─────────────────┘
+```
+
+---
+
+## 📁 Project Structure
+
+```text
+MeetMind-AI/
+│
+├── backend/
+│   └── main.py
+│
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   └── lib/
+│   │       └── supabase.ts
+│   ├── package.json
+│   └── vite.config.ts
+│
+├── app.py
+├── requirements.txt
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+*The structure above highlights the main application files. Additional source files and folders may be present.*
+
+---
+
+## ⚙️ Getting Started
+
+To run MeetMind AI locally, you need:
+
+- Python 3.12 or a compatible Python version.
+- Node.js and npm.
+- A Supabase project.
+- Your own Sarvam AI API key.
+- Git.
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/gayathrimahadevoju-git/MeetMind-AI.git
+
+cd MeetMind-AI
+```
+
+### 2. Set up the Python backend
+
+Create a virtual environment:
+
+```bash
+python -m venv .venv
+```
+
+Activate it on Windows PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+Install the Python dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Configure backend environment variables
+
+Create a `.env` file in the project root.
+
+Add your own credentials:
+
+```env
+SUPABASE_URL=YOUR_SUPABASE_PROJECT_URL
+SUPABASE_KEY=YOUR_SUPABASE_ANON_KEY
+SARVAM_API_KEY=YOUR_SARVAM_API_KEY
+```
+
+Never commit your actual `.env` file or API keys to GitHub.
+
+### 4. Configure the frontend
+
+Navigate to the frontend directory:
+
+```bash
+cd frontend
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Create a `.env.local` file inside the `frontend` directory:
+
+```env
+VITE_SUPABASE_URL=YOUR_SUPABASE_PROJECT_URL
+VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
+VITE_API_URL=http://127.0.0.1:8000
+```
+
+Use credentials from your own Supabase project.
+
+### 5. Configure Supabase
+
+Create and configure your own Supabase project.
+
+The application requires:
+
+- Supabase Authentication.
+- PostgreSQL tables for meetings, recordings, participants, transcripts, speaker segments and action items.
+- Appropriate Row Level Security policies.
+- A private Storage bucket named `meeting-recordings`.
+- Policies that restrict users to their own data and recordings.
+
+**Important:** The database schema, RLS policies and storage configuration must be set up in your Supabase project. Do not reuse another project's credentials or disable security policies to make the application work.
+
+### 6. Run the backend
+
+From the project root:
+
+```bash
+python -m uvicorn backend.main:app --reload --port 8000
+```
+
+Backend API:
+
+```text
+http://127.0.0.1:8000
+```
+
+API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### 7. Run the frontend
+
+Open a second terminal:
+
+```bash
+cd frontend
+npm run dev
+```
+
+Open the local application:
+
+```text
+http://localhost:5173
+```
+
+---
+
+## 🔑 API and Configuration Notes
+
+MeetMind AI uses Sarvam AI for speech processing and meeting insights.
+
+Users running this project must provide their own:
+
+- Sarvam AI API key.
+- Supabase project URL.
+- Supabase credentials.
+
+Some AI operations consume API credits. Transcription, translation and meeting insight generation may involve billable API requests.
+
+**Do not expose your API keys in frontend code, public repositories, screenshots, or shared configuration files.**
+
+---
+
+## 🧪 Testing and Validation
+
+The prototype has undergone manual functional testing for:
+
+- User authentication.
+- Dashboard statistics.
+- Meeting creation and management.
+- Live recording and transcription.
+- Tenglish and English transcript display.
+- Meeting summaries and action items.
+- Transcript search.
+- Speaker renaming.
+- Favourite meeting persistence.
+- Recording playback.
+- PDF export.
+- Meeting deletion.
+- Basic cross-account data isolation checks.
+
+These are manual functional checks, not a comprehensive security audit or production-readiness certification.
+
+---
+
+## 🚧 Future Improvements
+
+- Improved speaker diarization and speaker identification.
+- More language and dialect support.
+- Enhanced transcription accuracy.
+- Better meeting analytics.
+- Improved performance for longer recordings.
+- Expanded automated testing.
+- Additional deployment and operational safeguards.
+
+---
+
+## 👩‍💻 Author
+
+**Gayathri Mahadevoju**
+
+Computer Engineering Graduate | AI & Software Development
+
+GitHub: [@gayathrimahadevoju-git](https://github.com/gayathrimahadevoju-git)
+
+---
+
+## 📄 License
+
+This project is available for educational and development purposes. Add an explicit open-source license before granting others permission to reuse, modify or distribute the code.
+
+---
+
+<p align="center">
+  **MeetMind AI — Making Telugu-English Meetings Easier to Understand.**
+</p>
